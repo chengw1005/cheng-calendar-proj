@@ -1,41 +1,30 @@
 import { NextResponse } from "next/server";
-import { hasSupabaseEnv } from "@/lib/supabase";
-import { getSupabaseServerClient } from "@/lib/supabase-server";
+
+import { getStoreAdapter, storeBackendName } from "@/lib/json-store";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const status: {
-    envVars: boolean;
-    dbConnection: boolean;
-    error?: string;
-    timestamp: string;
-  } = {
-    envVars: hasSupabaseEnv(),
-    dbConnection: false,
-    timestamp: new Date().toISOString(),
-  };
+  const backend = storeBackendName();
 
-  if (!status.envVars) {
+  try {
+    const { activities, entries } = await getStoreAdapter().load();
+    return NextResponse.json({
+      backend,
+      storeReadable: true,
+      activityCount: activities.length,
+      entryCount: entries.length,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (e) {
     return NextResponse.json(
-      { ...status, error: "Supabase environment variables are missing" },
+      {
+        backend,
+        storeReadable: false,
+        error: e instanceof Error ? e.message : String(e),
+        timestamp: new Date().toISOString(),
+      },
       { status: 503 }
     );
   }
-
-  try {
-    const supabase = await getSupabaseServerClient();
-    const { error } = await supabase.from("activities").select("id").limit(1);
-    if (error) {
-      status.error = error.message;
-    } else {
-      status.dbConnection = true;
-    }
-  } catch (e) {
-    status.error = e instanceof Error ? e.message : String(e);
-  }
-
-  return NextResponse.json(status, {
-    status: status.dbConnection ? 200 : 503,
-  });
 }

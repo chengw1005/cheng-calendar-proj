@@ -1,15 +1,16 @@
 # Online Calendar
 
-一个可本地运行、可部署到 Vercel 的在线日历应用。支持多用户注册/登录、按天标记活动、查看当日全部记录、管理活动，以及过去一年的统计图表。
+一个可本地运行、可部署到 Vercel 的在线日历应用。按天标记活动、查看当日全部记录、管理活动，以及过去一年的统计图表。
+
+数据不使用数据库，而是以**单个 JSON 文件**保存在一个 GitHub 仓库里，通过 GitHub Contents API 读写。适合低频个人使用：无数据库需要维护，不会被免费版数据库自动暂停，每次写入就是一次 commit，天然带历史版本和备份。
 
 ## 亮点
 
-- **多用户支持**：邮箱/密码注册登录，每个用户数据完全隔离
-- **忘记密码**：通过 Supabase 内置邮件发送重置链接（免费方案）
+- 无数据库依赖，数据就是一个可读可备份的 JSON 文件
 - 三个月月历视图，默认显示当前月、前后各一个月
 - 日期点选后，按活动快速新增或删除标记
 - 同一天可按不同活动分别记录
-- 新用户注册后自动创建默认活动（运动、学习、阅读、旅行），也可自定义
+- 首次使用自动创建默认活动（俯卧撑、引体向上、深蹲、爬行），也可自定义
 - 独立活动管理页，支持新增、编辑、删除
 - 日期搜索页，可快速查看当天全部标记
 - 统计页默认展示最近 30 天次数和过去 12 个月月度图表
@@ -17,10 +18,6 @@
 
 ## 页面结构
 
-- `/login`：登录
-- `/register`：注册
-- `/forgot-password`：忘记密码
-- `/reset-password`：重置密码（通过邮件链接访问）
 - `/calendar`：月历主界面
 - `/activities`：活动管理
 - `/search`：日期搜索
@@ -28,16 +25,7 @@
 
 ## 快速开始
 
-### 前提条件
-
-需要一个 Supabase 项目（免费即可）。
-
-1. 在 [supabase.com](https://supabase.com) 创建项目
-2. 在 Supabase 控制台执行 `supabase/migrations/20260607_multi_user.sql` 创建数据表
-3. 在 Supabase 控制台 → Authentication → URL Configuration 中：
-   - 设置 Site URL 为 `http://localhost:3000`
-   - 添加 Redirect URLs：`http://localhost:3000/auth/callback`
-4. 复制 `.env.example` 为 `.env.local`，填入 Supabase 的 URL 和 anon key
+本地开发无需任何配置，数据默认写入 `data/calendar.json`：
 
 ```bash
 npm install
@@ -55,28 +43,38 @@ npm run build
 
 ## 部署到 Vercel
 
-1. 将仓库推送到 GitHub。
-2. 在 Vercel 中导入该 GitHub 仓库。
-3. 在 Vercel 项目里配置环境变量：
+Vercel 的文件系统是临时的，因此线上必须使用 GitHub 作为存储后端。
+
+1. 新建一个**私有** GitHub 仓库用于存放数据，例如 `yourname/calendar-data`。
+2. 创建一个 Fine-grained personal access token，仅授予该数据仓库的 `Contents: Read and write` 权限。
+3. 将本项目推送到 GitHub 并在 Vercel 导入。
+4. 在 Vercel 项目里配置环境变量：
 
 ```bash
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
+GITHUB_DATA_TOKEN=github_pat_xxx
+GITHUB_DATA_REPO=yourname/calendar-data
+GITHUB_DATA_PATH=data/calendar.json
+GITHUB_DATA_BRANCH=main
 ```
 
-4. 在 Supabase 控制台 → Authentication → URL Configuration 中添加 Vercel 的生产域名。
-5. 确认构建命令为 `npm run build`，安装命令为 `npm install`。
-6. 点击部署。之后每次 push 都会自动重新部署。
+5. 部署。首次写入时若文件不存在会自动创建。
+6. 访问 `/api/health` 可确认当前使用的后端和读写状态。
 
-## 密码重置邮件
+> 应用本身没有登录认证，任何能访问该 URL 的人都能读写数据。如果部署在公网，建议在 Vercel 项目设置里开启 Deployment Protection（Vercel Authentication），或自行加一层访问控制。
 
-使用 Supabase 内置免费邮件服务：
-- 免费额度限制约 4 封/小时，适合开发和小规模使用
-- 生产环境建议在 Supabase 控制台配置自定义 SMTP（如 Resend 免费版每天 100 封）
+## 环境变量
+
+| 变量 | 必填 | 说明 |
+| --- | --- | --- |
+| `GITHUB_DATA_TOKEN` | 线上必填 | GitHub token，需要数据仓库的 Contents 读写权限 |
+| `GITHUB_DATA_REPO` | 线上必填 | 数据仓库，格式 `owner/repo` |
+| `GITHUB_DATA_PATH` | 否 | JSON 文件路径，默认 `data/calendar.json` |
+| `GITHUB_DATA_BRANCH` | 否 | 分支，默认 `main` |
+| `LOCAL_DATA_FILE` | 否 | 本地回退文件路径，默认 `./data/calendar.json` |
+
+未设置 `GITHUB_DATA_TOKEN` 和 `GITHUB_DATA_REPO` 时，自动回退到本地文件存储。
 
 ## REST API
-
-所有 API 均需认证（Supabase Auth Cookie），RLS 自动限定为当前用户数据。
 
 - `GET /api/activities`
 - `POST /api/activities`
@@ -88,22 +86,21 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 - `PUT /api/entries/:id`
 - `DELETE /api/entries/:id`
 - `GET /api/stats?activityId=<uuid>`
+- `GET /api/health`
 
 ## 实现说明
 
-- 使用 Supabase Auth 处理用户注册、登录、密码重置。
-- 数据库表通过 RLS（行级安全）实现用户间数据隔离。
-- `@supabase/ssr` 处理 Next.js 的服务端/客户端 Cookie 认证。
-- 中间件自动将未登录用户重定向至登录页。
-- 如果未配置 Supabase 环境变量，开发环境会退回到内存仓库（单用户，无认证）。
-- 迁移 SQL 在 [supabase/migrations/20260607_multi_user.sql](supabase/migrations/20260607_multi_user.sql)。
+- `CalendarRepository` 接口由 `JsonCalendarRepository` 实现，持久化目标通过 `StoreAdapter` 注入。
+- `src/lib/json-store.ts` 提供三种适配器：`GitHubStoreAdapter`（线上）、`LocalFileStoreAdapter`（本地）、`MemoryStoreAdapter`（测试）。
+- 读取有 5 秒的进程内缓存，避免单次页面加载重复请求 GitHub API。
+- 写入使用 GitHub 的 `sha` 做乐观并发控制，发生冲突时自动重读并重试一次。
+- 数据量级假设为个人使用（数千条以内），每次操作读写整个 JSON 文件。
 
 ## 技术栈
 
 - Next.js 15
 - TypeScript
-- Supabase (Auth + PostgreSQL + RLS)
-- @supabase/ssr
+- GitHub Contents API（数据存储）
 - dayjs
 - Vitest
 - Zod
