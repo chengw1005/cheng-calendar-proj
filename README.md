@@ -74,6 +74,32 @@ GITHUB_DATA_BRANCH=main
 
 未设置 `GITHUB_DATA_TOKEN` 和 `GITHUB_DATA_REPO` 时，自动回退到本地文件存储。
 
+## 从 Supabase 迁移旧数据（一次性）
+
+早期版本把数据存在 Supabase。`scripts/migrate-from-supabase.mjs` 可以把旧数据导出成现在的 JSON 格式，不依赖 Supabase SDK，直接用 node 运行。
+
+先用 `--dry-run` 看一眼会迁移多少条：
+
+```bash
+SUPABASE_URL=https://xxx.supabase.co \
+SUPABASE_ANON_KEY=<anon key> \
+SUPABASE_EMAIL=you@example.com \
+SUPABASE_PASSWORD=<密码> \
+node scripts/migrate-from-supabase.mjs --dry-run
+```
+
+确认无误后去掉 `--dry-run`，数据会写到 `data/calendar.json`；加 `--push` 可直接提交到 GitHub 数据仓库（远端已有数据时需要再加 `--force`）：
+
+```bash
+... node scripts/migrate-from-supabase.mjs --push
+```
+
+说明：
+
+- 用邮箱密码登录时，RLS 会自动只返回你自己的数据。也可以改用 `SUPABASE_SERVICE_ROLE_KEY`（绕过 RLS），此时若项目里有多个用户需要用 `--user-id=<uuid>` 指定。
+- 旧表没有「同一天同一活动唯一」的约束，脚本会保留最早的一条，其余重复项会打印出来并跳过。
+- 指向已删除活动的记录会保留，但清空其 `activityId`。
+
 ## REST API
 
 - `GET /api/activities`
