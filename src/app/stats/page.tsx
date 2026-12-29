@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { useI18n } from "@/lib/i18n-context";
-import { monthLabels as monthLabelsByLocale, weekdays as dayLabelsByLocale } from "@/lib/i18n";
+
+const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 type Activity = {
   id: string;
@@ -75,9 +76,6 @@ function heatColor(count: number, max: number): string {
 
 
 export default function StatsPage() {
-  const { locale, t, tActivity } = useI18n();
-  const MONTH_LABELS = monthLabelsByLocale[locale];
-  const DAY_LABELS = dayLabelsByLocale[locale];
   const [activities, setActivities] = useState<Activity[]>([]);
   const [activityId, setActivityId] = useState("");
   const [stats, setStats] = useState<StatsResponse | null>(null);
@@ -145,14 +143,14 @@ export default function StatsPage() {
       }
     }
     return markers;
-  }, [weeks, MONTH_LABELS]);
+  }, [weeks]);
 
   async function handleExport() {
     setExporting(true);
     try {
       const res = await fetch("/api/export");
       if (!res.ok) {
-        alert(t("stats.exportFailed"));
+        alert("Export failed");
         return;
       }
       const blob = await res.blob();
@@ -173,14 +171,14 @@ export default function StatsPage() {
 
   return (
     <main className="card">
-      <h2>{t("stats.title")}</h2>
+      <h2>Stats</h2>
 
       {/* ─── GitHub-style heatmap ─── */}
       {heatmap ? (
         <div className="card" style={{ marginTop: "1rem", overflowX: "auto" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
             <p style={{ margin: 0 }}>
-              <strong>{totalEntries}</strong> {t("stats.yearSummary")} <strong>{activeDays}</strong> {t("stats.days")}
+              <strong>{totalEntries}</strong> entries in the past year, covering <strong>{activeDays}</strong> days
             </p>
             <button
               type="button"
@@ -189,7 +187,7 @@ export default function StatsPage() {
               disabled={exporting}
               onClick={() => void handleExport()}
             >
-              {exporting ? t("stats.exporting") : t("stats.exportCsv")}
+              {exporting ? "Exporting..." : "Export CSV"}
             </button>
           </div>
 
@@ -230,7 +228,7 @@ export default function StatsPage() {
                 {week.map((day, di) => (
                   <div
                     key={di}
-                    title={day.date ? `${day.date}: ${day.count} ${t("stats.entries")}` : ""}
+                    title={day.date ? `${day.date}: ${day.count} entries` : ""}
                     style={{
                       width: "12px",
                       height: "12px",
@@ -245,7 +243,7 @@ export default function StatsPage() {
 
           {/* legend */}
           <div style={{ display: "flex", alignItems: "center", gap: "4px", marginTop: "0.5rem", justifyContent: "flex-end" }}>
-            <span style={{ fontSize: "0.7rem", color: "var(--muted)" }}>{t("stats.less")}</span>
+            <span style={{ fontSize: "0.7rem", color: "var(--muted)" }}>Less</span>
             {[0, 1, 2, 3, 4].map((level) => (
               <div
                 key={level}
@@ -257,7 +255,7 @@ export default function StatsPage() {
                 }}
               />
             ))}
-            <span style={{ fontSize: "0.7rem", color: "var(--muted)" }}>{t("stats.more")}</span>
+            <span style={{ fontSize: "0.7rem", color: "var(--muted)" }}>More</span>
           </div>
         </div>
       ) : null}
@@ -267,7 +265,7 @@ export default function StatsPage() {
         <select value={activityId} onChange={(e) => setActivityId(e.target.value)}>
           {activities.map((a) => (
             <option key={a.id} value={a.id}>
-              {tActivity(a.name)}
+              {a.name}
             </option>
           ))}
         </select>
@@ -276,15 +274,15 @@ export default function StatsPage() {
       {stats ? (
         <>
           <div className="card" style={{ marginTop: "1rem" }}>
-            <p>{t("stats.last30")}: {stats.last30Days.count}</p>
+            <p>Last 30 days count: {stats.last30Days.count}</p>
             <p>
-              {t("stats.range")}: {stats.last30Days.fromDate} ~ {stats.last30Days.toDate}
+              Date range: {stats.last30Days.fromDate} ~ {stats.last30Days.toDate}
             </p>
           </div>
 
           <div className="card" style={{ marginTop: "1rem" }}>
             <p style={{ marginTop: 0 }}>
-              {t("stats.pastYear")}: {stats.trailingYear.fromMonth} ~ {stats.trailingYear.toMonth}
+              Past year: {stats.trailingYear.fromMonth} ~ {stats.trailingYear.toMonth}
             </p>
             <div
               style={{

@@ -3,8 +3,6 @@
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState } from "react";
 
-import { useI18n } from "@/lib/i18n-context";
-
 type Activity = {
   id: string;
   name: string;
@@ -19,7 +17,6 @@ type Entry = {
 };
 
 export default function SearchPage() {
-  const { t, tActivity } = useI18n();
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [activityFilter, setActivityFilter] = useState("");
@@ -86,27 +83,27 @@ export default function SearchPage() {
 
   return (
     <main className="card">
-      <h2>{t("search.title")}</h2>
+      <h2>Search</h2>
       <div className="controls" style={{ flexWrap: "wrap" }}>
         <label style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.85rem" }}>
-          {t("search.from")}
+          From
           <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
         </label>
         <label style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.85rem" }}>
-          {t("search.to")}
+          To
           <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
         </label>
         <select value={activityFilter} onChange={(e) => setActivityFilter(e.target.value)}>
-          <option value="">{t("search.all")}</option>
+          <option value="">All Activities</option>
           {activities.map((a) => (
-            <option key={a.id} value={a.id}>{tActivity(a.name)}</option>
+            <option key={a.id} value={a.id}>{a.name}</option>
           ))}
         </select>
-        <button type="button" onClick={() => void handleSearch()}>{t("search.search")}</button>
+        <button type="button" onClick={() => void handleSearch()}>Search</button>
       </div>
 
       {searched && entries.length === 0 ? (
-        <p style={{ color: "var(--muted)", marginTop: "1rem" }}>{t("search.noResults")}</p>
+        <p style={{ color: "var(--muted)", marginTop: "1rem" }}>No entries found in this range.</p>
       ) : null}
 
       {grouped.length > 0 ? (
@@ -117,9 +114,9 @@ export default function SearchPage() {
                 {group.activity ? (
                   <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: group.activity.color, flexShrink: 0 }} />
                 ) : null}
-                <strong style={{ fontSize: "0.95rem" }}>{group.activity ? tActivity(group.activity.name) : "—"}</strong>
+                <strong style={{ fontSize: "0.95rem" }}>{group.activity ? group.activity.name : "—"}</strong>
                 <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
-                  {group.entries.length} {t("search.entries")}
+                  {group.entries.length} entries
                 </span>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.25rem" }}>

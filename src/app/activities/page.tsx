@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-import { useI18n } from "@/lib/i18n-context";
-
 type Activity = {
   id: string;
   name: string;
@@ -12,7 +10,6 @@ type Activity = {
 };
 
 export default function ActivitiesPage() {
-  const { t, tActivity } = useI18n();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [editingActivityId, setEditingActivityId] = useState<string | null>(null);
   const [activityNameInput, setActivityNameInput] = useState("");
@@ -97,34 +94,34 @@ export default function ActivitiesPage() {
 
   return (
     <main className="card">
-      <h2>{t("act.title")}</h2>
-      <p>{t("act.desc")}</p>
+      <h2>Activities</h2>
+      <p>Add, edit, or delete activities here. Deleting an activity also removes its calendar entries.</p>
 
       <section className="card" style={{ borderStyle: "dashed", marginBottom: "1rem" }}>
-        <h3 style={{ marginTop: 0 }}>{editingActivityId ? t("act.editTitle") : t("act.addTitle")}</h3>
+        <h3 style={{ marginTop: 0 }}>{editingActivityId ? "Edit Activity" : "Add Activity"}</h3>
         <div className="controls">
           <input
             value={activityNameInput}
             onChange={(e) => setActivityNameInput(e.target.value)}
-            placeholder={t("act.namePlaceholder")}
+            placeholder="Activity name"
           />
           <input
             type="color"
             value={activityColorInput}
             onChange={(e) => setActivityColorInput(e.target.value)}
-            aria-label={t("act.colorLabel")}
+            aria-label="Activity color"
           />
           <button type="button" onClick={() => void saveActivity()}>
-            {editingActivityId ? t("act.save") : t("act.add")}
+            {editingActivityId ? "Save" : "Add"}
           </button>
           <button type="button" className="secondary" onClick={startCreate}>
-            {t("act.reset")}
+            Reset
           </button>
         </div>
       </section>
 
       <section className="card">
-        <h3 style={{ marginTop: 0 }}>{t("act.list")}</h3>
+        <h3 style={{ marginTop: 0 }}>Activity List</h3>
         <div style={{ display: "grid", gap: "2px" }}>
           {activities.map((activity) => (
             <div
@@ -140,9 +137,9 @@ export default function ActivitiesPage() {
             >
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: activity.color, flexShrink: 0 }} />
-                <span style={{ fontSize: "0.9rem" }}>{tActivity(activity.name)}</span>
+                <span style={{ fontSize: "0.9rem" }}>{activity.name}</span>
                 {activity.isPreset ? (
-                  <span style={{ fontSize: "0.7rem", color: "var(--muted)", background: "var(--bg)", padding: "0.1rem 0.4rem", borderRadius: "4px" }}>{t("act.preset")}</span>
+                  <span style={{ fontSize: "0.7rem", color: "var(--muted)", background: "var(--bg)", padding: "0.1rem 0.4rem", borderRadius: "4px" }}>Preset</span>
                 ) : null}
               </div>
               {!activity.isPreset ? (
@@ -153,7 +150,7 @@ export default function ActivitiesPage() {
                     style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
                     onClick={() => startEdit(activity)}
                   >
-                    {t("act.edit")}
+                    Edit
                   </button>
                   <button
                     type="button"
@@ -161,7 +158,7 @@ export default function ActivitiesPage() {
                     style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
                     onClick={() => void deleteActivity(activity.id)}
                   >
-                    {t("act.delete")}
+                    Delete
                   </button>
                 </div>
               ) : null}

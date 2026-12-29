@@ -3,8 +3,9 @@
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-import { useI18n } from "@/lib/i18n-context";
-import { weekdays as weekdaysByLocale, monthFormat } from "@/lib/i18n";
+
+const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTH_FORMAT = "MMM YYYY";
 
 type Activity = {
   id: string;
@@ -21,7 +22,6 @@ type Entry = {
 };
 
 export default function CalendarPage() {
-  const { locale, t, tActivity } = useI18n();
   const [month, setMonth] = useState(dayjs().format("YYYY-MM"));
   const [entries, setEntries] = useState<Entry[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -33,8 +33,6 @@ export default function CalendarPage() {
     () => dayjs().format("YYYY-MM-DD"),
     () => ""
   );
-  const weekdayLabels = weekdaysByLocale[locale];
-  const fmt = monthFormat[locale];
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 640px)");
@@ -64,14 +62,14 @@ export default function CalendarPage() {
         const firstWeekday = monthDate.day();
         return {
           key: monthDate.format("YYYY-MM"),
-          label: monthDate.format(fmt),
+          label: monthDate.format(MONTH_FORMAT),
           cells: [
             ...Array.from({ length: firstWeekday }, () => null),
             ...Array.from({ length: total }, (_, i) => monthDate.date(i + 1).format("YYYY-MM-DD")),
           ],
         };
       }),
-    [visibleMonths, fmt]
+    [visibleMonths]
   );
 
   useEffect(() => {
@@ -181,7 +179,7 @@ export default function CalendarPage() {
         <button type="button" className="secondary" onClick={() => setMonth(dayjs(`${month}-01`).subtract(1, "month").format("YYYY-MM"))}>
           &lt;
         </button>
-        <div style={{ fontWeight: 600 }}>{dayjs(`${month}-01`).format(fmt)}</div>
+        <div style={{ fontWeight: 600 }}>{dayjs(`${month}-01`).format(MONTH_FORMAT)}</div>
         <button type="button" className="secondary" onClick={() => setMonth(dayjs(`${month}-01`).add(1, "month").format("YYYY-MM"))}>
           &gt;
         </button>
@@ -192,7 +190,7 @@ export default function CalendarPage() {
           <section key={section.key} className="card" style={{ padding: "0.75rem" }}>
             <h3 style={{ marginTop: 0, marginBottom: "0.75rem", fontSize: "1rem" }}>{section.label}</h3>
             <div className="grid">
-              {weekdayLabels.map((label) => (
+              {WEEKDAY_LABELS.map((label) => (
                 <div key={label} style={{ fontSize: "0.75rem", color: "var(--muted)", textAlign: "center" }}>
                   {label}
                 </div>
@@ -252,7 +250,7 @@ export default function CalendarPage() {
             style={{ width: "100%", maxWidth: "420px", justifySelf: "center", alignSelf: "center" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 style={{ marginTop: 0, marginBottom: "0.5rem" }}>{t("cal.date")}: {selectedDate}</h3>
+            <h3 style={{ marginTop: 0, marginBottom: "0.5rem" }}>Date: {selectedDate}</h3>
             <div style={{ display: "grid", gap: "2px" }}>
               {activities.map((activity) => {
                 const currentEntry = selectedEntryByActivityId.get(activity.id);
@@ -275,7 +273,7 @@ export default function CalendarPage() {
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                       <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: activity.color, flexShrink: 0 }} />
-                      <span style={{ fontSize: "0.9rem" }}>{tActivity(activity.name)}</span>
+                      <span style={{ fontSize: "0.9rem" }}>{activity.name}</span>
                     </div>
                     <button
                       type="button"
@@ -283,7 +281,7 @@ export default function CalendarPage() {
                       style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
                       onClick={action}
                     >
-                      {isMarked ? t("cal.unmark") : t("cal.mark")}
+                      {isMarked ? "Unmark" : "Mark"}
                     </button>
                   </div>
                 );
